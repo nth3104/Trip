@@ -15,7 +15,7 @@ window.CONFIG={
     appId:"1:484564334449:web:802efcd377fb48925c28d0"
   },
   // 2) (선택) 카카오 지도: developers.kakao.com 앱의 JavaScript 키. 비워 두면 간단한 배치도로 보여요.
-  kakao:""
+  kakao:"bbcee551dac23af29aade1c982afeeba"
 };
 </script>
 <!-- ============================================================ -->
@@ -134,7 +134,8 @@ main{padding-top:18px}
 .tli time{font-size:23px;color:var(--coralt);line-height:1.15;white-space:nowrap}
 .tli b{display:block;font-size:17px}.tli p{margin:4px 0 0;color:var(--mute);font-size:15px;white-space:pre-wrap}
 .pc{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}.pc i{width:9px;height:9px;border-radius:50%;flex:none}
-.route{display:block;margin:0 0 4px calc(4.3em + 18px);padding:4px 0 4px 12px;border-left:2px dashed var(--line);font-size:14px;color:var(--link);text-decoration:none}
+.route{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin:0 0 4px calc(4.3em + 18px);padding:2px 0 2px 12px;border-left:2px dashed var(--line);font-size:14px;color:var(--mute)}
+.route a{color:var(--link);text-decoration:none;font-weight:500;min-height:36px;display:inline-flex;align-items:center}
 </style>
 <main class="wrap">
   <section id="gate" hidden><div class="card"><h2 style="margin:0 0 6px">여행방 들어가기</h2><p class="sub">친구들과 같은 방 코드를 쓰면 같은 여행을 함께 보고 고칠 수 있어요. 코드는 비밀번호처럼 친구끼리만 나눠 주세요.</p><label class="f"><span>방 코드 (영문·숫자 8자 이상)</span><input id="roomIn" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="sha"><button class="ghost" id="roomNew">새 코드 만들기</button><i></i><button class="btn" id="roomGo">들어가기</button></div></div></section>
@@ -326,20 +327,26 @@ function renderHead(){const t=S.trip;$('#newTrip').hidden=NEEDROOM;
   $('#stats').innerHTML=[['장소',S.places.length+'곳'],['일정',S.sched.length+'개'],['총 경비',won(tot)],['1인당',won(tot/ms.length)]].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
 
 function routeUrl(a,b){return`https://map.kakao.com/?sName=${encodeURIComponent(a.addr||a.name)}&eName=${encodeURIComponent(b.addr||b.name)}`}
+const mob=matchMedia('(pointer:coarse)').matches;
+function routeLinks(a,b){const both=hasXY(a)&&hasXY(b),E=encodeURIComponent;
+  const k=both?`https://map.kakao.com/link/from/${E(a.name)},${a.lat},${a.lng}/to/${E(b.name)},${b.lat},${b.lng}`:routeUrl(a,b);
+  let h=`<a href="${esc(k)}" target="_blank" rel="noopener">카카오 길찾기</a>`;
+  if(both&&mob)h+=`<a href="${esc(`nmap://route/public?slat=${a.lat}&slng=${a.lng}&sname=${E(a.name)}&dlat=${b.lat}&dlng=${b.lng}&dname=${E(b.name)}&appname=${E(location.host||'trip.notebook')}`)}">네이버 길찾기</a>`;
+  return h}
 function links(p){const q=encodeURIComponent(p.addr||p.name||'');let h=`<a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버지도</a>`;
   if(/^https:\/\//.test(p.url||''))h+=`<a href="${esc(p.url)}" target="_blank" rel="noopener">링크</a>`;return h}
 
 const HOW=['자차','KTX·기차','고속·시외버스','비행기','지하철·대중교통','기타'];
 function depCard(pm){const ms=members(),first=S.sched.filter(s=>dayOf(s)===1&&pm[s.place]).sort(byTime)[0],fp=first&&pm[first.place];
   return`<section class="card day"><div class="dh"><h3>각자 출발</h3><span>${fp?'첫 장소: '+esc(fp.name):'사람마다 출발지와 시간을 적어 두세요'}</span></div><ul class="dep">${ms.map(m=>{const d=S.dep.find(x=>x.name===m)||{},when=[d.date?md(pd(d.date)):'',d.time].filter(Boolean).join(' ');
-    return`<li><button class="depb" data-dep="${esc(m)}"><b>${esc(m)}</b><span>${d.from?esc(d.from):'<em>출발 정보 입력하기</em>'}${when?' · '+esc(when)+' 출발':''}${d.how?' · '+esc(d.how):''}${d.arrive?' · '+esc(d.arrive)+' 도착 예정':''}</span>${d.memo?`<small>${esc(d.memo)}</small>`:''}</button>${d.from&&fp?`<a class="route" style="margin-left:16px" href="${esc(routeUrl({name:d.from},fp))}" target="_blank" rel="noopener">↓ ${esc(fp.name)}까지 길찾기</a>`:''}</li>`}).join('')}</ul></section>`}
+    return`<li><button class="depb" data-dep="${esc(m)}"><b>${esc(m)}</b><span>${d.from?esc(d.from):'<em>출발 정보 입력하기</em>'}${when?' · '+esc(when)+' 출발':''}${d.how?' · '+esc(d.how):''}${d.arrive?' · '+esc(d.arrive)+' 도착 예정':''}</span>${d.memo?`<small>${esc(d.memo)}</small>`:''}</button>${d.from&&fp?`<div class="route" style="margin-left:16px">↓ ${esc(fp.name)}까지 ${routeLinks({name:d.from,lat:d.flat,lng:d.flng},fp)}</div>`:''}</li>`}).join('')}</ul></section>`}
 function rSched(){const pm=pmap();let h=depCard(pm);
   for(const d of days()){const it=S.sched.filter(s=>dayOf(s)===d.n).sort(byTime);
     h+=`<section class="card day"><div class="dh"><h3>${d.n}일차</h3><span>${esc(d.sub)}</span><button class="ghost" data-add-s="${d.n}">+ 일정</button></div>`;
     if(!it.length)h+=`<p class="none">아직 일정이 없어요.</p>`;
     h+='<ol class="tl">'+it.map((s,i)=>{const p=pm[s.place],nx=it[i+1],np=nx&&pm[nx.place];
-      return`<li><button class="tli" data-es="${esc(s.id)}"><time>${esc(s.time||'—')}</time><div><b>${esc(s.title||(p&&p.name)||'일정')}</b>${p?`<span class="pc"><i style="background:${CATS[p.cat]||CATS['기타']}"></i>${esc(p.name)}${p.food?' · '+esc(p.food):''}</span>`:''}${s.memo?`<p>${esc(s.memo)}</p>`:''}</div></button>${p&&np&&p.id!==np.id?`<a class="route" href="${esc(routeUrl(p,np))}" target="_blank" rel="noopener">↓ ${esc(np.name)}까지 길찾기</a>`:''}</li>`}).join('')+'</ol></section>'}
-  $('#sList').innerHTML=h+`<p class="hint">일정에 장소를 연결하면 다음 장소까지 카카오맵 길찾기 링크가 생겨요.</p>`}
+      return`<li><button class="tli" data-es="${esc(s.id)}"><time>${esc(s.time||'—')}</time><div><b>${esc(s.title||(p&&p.name)||'일정')}</b>${p?`<span class="pc"><i style="background:${CATS[p.cat]||CATS['기타']}"></i>${esc(p.name)}${p.food?' · '+esc(p.food):''}</span>`:''}${s.memo?`<p>${esc(s.memo)}</p>`:''}</div></button>${p&&np&&p.id!==np.id?`<div class="route">↓ ${esc(np.name)}까지 ${routeLinks(p,np)}</div>`:''}</li>`}).join('')+'</ol></section>'}
+  $('#sList').innerHTML=h+`<p class="hint">일정에 장소를 연결하면 다음 장소까지 카카오 길찾기 링크가 생겨요. 네이버 길찾기는 휴대폰에서, 두 장소 모두 위치가 있을 때 네이버지도 앱으로 열려요.</p>`}
 
 function pcard(p){const c=CATS[p.cat]||CATS['기타'];
   return`<article class="pcard${p.done?' done':''}" style="--c:${c}"><button class="pb" data-ep="${esc(p.id)}"><div class="pt"><b>${esc(p.name)}</b>${p.want?'<span class="star">꼭 가기</span>':''}</div><div class="pm">${esc(p.cat||'기타')}${p.food?' · '+esc(p.food):''}${p.addr?' · '+esc(p.addr):''}</div>${p.memo?`<p>${esc(p.memo)}</p>`:''}</button><div class="pl">${links(p)}<label class="ck"><input type="checkbox" data-dp="${esc(p.id)}"${p.done?' checked':''}> 다녀옴</label></div></article>`}
@@ -445,14 +452,14 @@ function closeF(){$('#ov').hidden=true;FS=null}
 
 function editDep(name){const d=S.dep.find(x=>x.name===name)||{},t=S.trip;
   form(name+' 출발 정보',[
-    {k:'from',label:'출발 장소',ph:'예: 안성 집, 서울역, 천안아산역'},
+    {k:'from',label:'출발 장소 (역 이름이나 주소)',ph:'예: 서울역, 수원역, 집 도로명 주소'},
     {k:'date',label:'출발 날짜',type:'date'},
     {k:'time',label:'출발 시간',type:'time'},
     {k:'how',label:'이동 수단',type:'select',opts:[['','선택 안 함'],...HOW]},
     {k:'arrive',label:'도착 예정 시간',type:'time'},
     {k:'memo',label:'메모',type:'textarea',ph:'예: KTX 0123편 5호차, 민수 차 같이 탐'}],
    {date:t.start||'',...d},
-   v=>{put(tp('dep'),{...d,...v,name})},
+   v=>{const o={...d,...v,name};if(v.from!==(d.from||'')){delete o.flat;delete o.flng}const sv=put(tp('dep'),o);if(KM&&KM.services&&v.from&&typeof sv.flat!=='number')kSearch({name:v.from,addr:''}).then(r=>{if(r)put(tp('dep'),{...sv,flat:r.lat,flng:r.lng})})},
    d.id&&(()=>del(tp('dep'),d.id)))}
 function editSched(s={}){const ds=days();
   form(s.id?'일정 수정':'일정 추가',[
